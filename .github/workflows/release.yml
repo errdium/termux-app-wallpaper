@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (for example v0.118.0-wallpaper)'
+        description: 'Release tag (for example v0.118.1-wallpaper)'
         required: true
-        default: 'v0.118.0-wallpaper'
+        default: 'v0.118.1-wallpaper'
 
 permissions:
   contents: write
@@ -47,24 +47,28 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --no-daemon
 
-      - name: Locate universal APK
-        id: apk
+      - name: Verify all APKs and generate checksums
         shell: bash
         run: |
-          apk=$(find app/build/outputs/apk/debug -type f -name '*universal*.apk' | head -n 1)
-          if [ -z "$apk" ]; then
-            apk=$(find app/build/outputs/apk/debug -type f -name '*.apk' | head -n 1)
-          fi
-          if [ -z "$apk" ]; then
-            echo "No APK was produced by the build" >&2
-            exit 1
-          fi
-          echo "path=$apk" >> "$GITHUB_OUTPUT"
+          set -e
+          apk_dir="app/build/outputs/apk/debug"
+          for abi in universal arm64-v8a armeabi-v7a x86_64 x86; do
+            apk=$(find "$apk_dir" -maxdepth 1 -type f -name "*_${abi}.apk" | head -n 1)
+            if [ -z "$apk" ]; then
+              echo "Missing APK for ABI: $abi" >&2
+              exit 1
+            fi
+          done
+          (cd "$apk_dir" && sha256sum *.apk > sha256sums.txt)
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           name: Termux with wallpaper (${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }})
-          files: ${{ steps.apk.outputs.path }}
+          files: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/debug/sha256sums.txt
+          overwrite_files: true
+          fail_on_unmatched_files: true
           generate_release_notes: true
