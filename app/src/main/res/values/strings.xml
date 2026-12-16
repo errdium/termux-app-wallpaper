@@ -204,6 +204,28 @@
                     If it causes screen flickering on your devices, then disable it. (Default)</string>
 
 
+            <!-- Wallpaper Category -->
+            <string name="termux_terminal_view_wallpaper_header">Wallpaper</string>
+
+                <string name="termux_terminal_view_wallpaper_select_title">Select Wallpaper Image</string>
+                <string name="termux_terminal_view_wallpaper_select_summary">No image selected. Tap to choose an image from your gallery.</string>
+                <string name="termux_terminal_view_wallpaper_select_success">Wallpaper applied. It will be shown when you return to the terminal.</string>
+                <string name="termux_terminal_view_wallpaper_select_error">Failed to load the selected image.</string>
+
+                <string name="termux_terminal_view_wallpaper_enabled_title">Enable Wallpaper</string>
+                <string name="termux_terminal_view_wallpaper_enabled_off">The wallpaper will not be drawn. (Default)</string>
+                <string name="termux_terminal_view_wallpaper_enabled_on">The selected image will be drawn behind the terminal text.</string>
+
+                <string name="termux_terminal_view_wallpaper_brightness_title">Wallpaper Brightness</string>
+                <string name="termux_terminal_view_wallpaper_brightness_summary" formatted="false">Adjust the brightness of the wallpaper from -100% to 100%.</string>
+
+                <string name="termux_terminal_view_wallpaper_blur_title">Wallpaper Blur</string>
+                <string name="termux_terminal_view_wallpaper_blur_summary">Blur radius in density-independent pixels, from 0 to 25.</string>
+
+                <string name="termux_terminal_view_wallpaper_clear_title">Clear Wallpaper</string>
+                <string name="termux_terminal_view_wallpaper_clear_summary">Remove the selected image and restore the solid background.</string>
+
+
 
     <!-- Termux:API App Preferences -->
     <string name="termux_api_preferences_title">&TERMUX_API_APP_NAME;</string>

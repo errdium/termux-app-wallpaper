@@ -9,6 +9,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -65,6 +67,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.viewpager.widget.ViewPager;
 
+import java.io.File;
 import java.util.Arrays;
 
 /**
@@ -315,11 +318,53 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         if (mTermuxTerminalViewClient != null)
             mTermuxTerminalViewClient.onResume();
 
+        setTerminalWallpaper();
+
         // Check if a crash happened on last run of the app or if a plugin crashed and show a
         // notification with the crash details if it did
         TermuxCrashUtils.notifyAppCrashFromCrashLogFile(this, LOG_TAG);
 
         mIsOnResumeAfterOnCreate = false;
+    }
+
+    /** Load the wallpaper selected in the terminal view settings and apply it to the terminal. */
+    private void setTerminalWallpaper() {
+        if (mTerminalView == null) return;
+
+        String path = mPreferences.getTerminalWallpaperPath();
+        if (!mPreferences.isTerminalWallpaperEnabled() || path == null || !new File(path).isFile()) {
+            mTerminalView.setWallpaper(null, 0, 0);
+            return;
+        }
+
+        try {
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(path, options);
+
+            int targetSize = Math.max(mTerminalView.getWidth(), mTerminalView.getHeight());
+            if (targetSize <= 0) targetSize = 1080;
+            int sampleSize = 1;
+            while (options.outWidth / (sampleSize * 2) >= targetSize ||
+                options.outHeight / (sampleSize * 2) >= targetSize) {
+                sampleSize *= 2;
+            }
+
+            options.inJustDecodeBounds = false;
+            options.inSampleSize = sampleSize;
+            Bitmap bitmap = BitmapFactory.decodeFile(path, options);
+            if (bitmap == null) {
+                mTerminalView.setWallpaper(null, 0, 0);
+                return;
+            }
+
+            int blurRadius = Math.round(mPreferences.getTerminalWallpaperBlur() *
+                getResources().getDisplayMetrics().density);
+            mTerminalView.setWallpaper(bitmap, mPreferences.getTerminalWallpaperBrightness(), blurRadius);
+        } catch (Exception e) {
+            Logger.logStackTraceWithMessage(LOG_TAG, "Failed to set terminal wallpaper", e);
+            mTerminalView.setWallpaper(null, 0, 0);
+        }
     }
 
     @Override

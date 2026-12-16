@@ -94,6 +94,44 @@ public class TermuxAppSharedPreferences extends AppSharedPreferences {
 
 
 
+    public boolean isTerminalWallpaperEnabled() {
+        return SharedPreferenceUtils.getBoolean(mSharedPreferences, TERMUX_APP.KEY_TERMINAL_WALLPAPER_ENABLED,
+            TERMUX_APP.DEFAULT_TERMINAL_WALLPAPER_ENABLED);
+    }
+
+    public void setTerminalWallpaperEnabled(boolean value) {
+        SharedPreferenceUtils.setBoolean(mSharedPreferences, TERMUX_APP.KEY_TERMINAL_WALLPAPER_ENABLED, value, false);
+    }
+
+    @Nullable
+    public String getTerminalWallpaperPath() {
+        return SharedPreferenceUtils.getString(mSharedPreferences, TERMUX_APP.KEY_TERMINAL_WALLPAPER_PATH, null, true);
+    }
+
+    public void setTerminalWallpaperPath(@Nullable String value) {
+        SharedPreferenceUtils.setString(mSharedPreferences, TERMUX_APP.KEY_TERMINAL_WALLPAPER_PATH, value, false);
+    }
+
+    public int getTerminalWallpaperBrightness() {
+        return SharedPreferenceUtils.getInt(mSharedPreferences, TERMUX_APP.KEY_TERMINAL_WALLPAPER_BRIGHTNESS,
+            TERMUX_APP.DEFAULT_TERMINAL_WALLPAPER_BRIGHTNESS);
+    }
+
+    public void setTerminalWallpaperBrightness(int value) {
+        SharedPreferenceUtils.setInt(mSharedPreferences, TERMUX_APP.KEY_TERMINAL_WALLPAPER_BRIGHTNESS, value, false);
+    }
+
+    public int getTerminalWallpaperBlur() {
+        return SharedPreferenceUtils.getInt(mSharedPreferences, TERMUX_APP.KEY_TERMINAL_WALLPAPER_BLUR,
+            TERMUX_APP.DEFAULT_TERMINAL_WALLPAPER_BLUR);
+    }
+
+    public void setTerminalWallpaperBlur(int value) {
+        SharedPreferenceUtils.setInt(mSharedPreferences, TERMUX_APP.KEY_TERMINAL_WALLPAPER_BLUR, value, false);
+    }
+
+
+
     public boolean isSoftKeyboardEnabled() {
         return SharedPreferenceUtils.getBoolean(mSharedPreferences, TERMUX_APP.KEY_SOFT_KEYBOARD_ENABLED, TERMUX_APP.DEFAULT_VALUE_KEY_SOFT_KEYBOARD_ENABLED);
     }

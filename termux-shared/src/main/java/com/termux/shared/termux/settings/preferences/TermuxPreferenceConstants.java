@@ -97,6 +97,30 @@ public final class TermuxPreferenceConstants {
 
 
         /**
+         * Defines the key for whether a wallpaper image should be drawn behind the terminal text.
+         */
+        public static final String KEY_TERMINAL_WALLPAPER_ENABLED = "terminal_wallpaper_enabled";
+        public static final boolean DEFAULT_TERMINAL_WALLPAPER_ENABLED = false;
+
+        /**
+         * Defines the key for the path of the wallpaper image copied to the app's internal storage.
+         */
+        public static final String KEY_TERMINAL_WALLPAPER_PATH = "terminal_wallpaper_path";
+
+        /**
+         * Defines the key for brightness adjustment of the wallpaper, from -100 to 100.
+         */
+        public static final String KEY_TERMINAL_WALLPAPER_BRIGHTNESS = "terminal_wallpaper_brightness";
+        public static final int DEFAULT_TERMINAL_WALLPAPER_BRIGHTNESS = 0;
+
+        /**
+         * Defines the key for blur radius of the wallpaper in density-independent pixels.
+         */
+        public static final String KEY_TERMINAL_WALLPAPER_BLUR = "terminal_wallpaper_blur";
+        public static final int DEFAULT_TERMINAL_WALLPAPER_BLUR = 0;
+
+
+        /**
          * Defines the key for whether to show terminal toolbar containing extra keys and text input field.
          */
         public static final String KEY_SHOW_TERMINAL_TOOLBAR = "show_extra_keys";

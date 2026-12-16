@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Typeface;
 import android.os.Build;
@@ -58,6 +59,9 @@ public final class TerminalView extends View {
     public TerminalViewClient mClient;
 
     private TextSelectionCursorController mTextSelectionCursorController;
+
+    /** Optional wallpaper drawn behind the terminal text. */
+    private final TerminalWallpaper mWallpaper = new TerminalWallpaper();
 
     private Handler mTerminalCursorBlinkerHandler;
     private TerminalCursorBlinkerRunnable mTerminalCursorBlinkerRunnable;
@@ -520,6 +524,20 @@ public final class TerminalView extends View {
     public void setTypeface(Typeface newTypeface) {
         mRenderer = new TerminalRenderer(mRenderer.mTextSize, newTypeface);
         updateSize();
+        invalidate();
+    }
+
+    /**
+     * Set a wallpaper to be drawn behind the terminal text.
+     *
+     * @param bitmap The image to draw, or {@code null} to disable the wallpaper.
+     * @param brightnessPercent Brightness adjustment from -100 to 100, where 0 is unchanged.
+     * @param blurRadius The blur radius in device pixels, where 0 disables blurring.
+     */
+    public void setWallpaper(@Nullable Bitmap bitmap, int brightnessPercent, int blurRadius) {
+        mWallpaper.setBitmap(bitmap);
+        mWallpaper.setBrightness(brightnessPercent);
+        mWallpaper.setBlurRadius(blurRadius);
         invalidate();
     }
 
@@ -1020,8 +1038,9 @@ public final class TerminalView extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        boolean wallpaperDrawn = mWallpaper.draw(canvas, getWidth(), getHeight());
         if (mEmulator == null) {
-            canvas.drawColor(0XFF000000);
+            if (!wallpaperDrawn) canvas.drawColor(0XFF000000);
         } else {
             // render the terminal view and highlight any selected text
             int[] sel = mDefaultSelectors;

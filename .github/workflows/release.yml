@@ -1,0 +1,64 @@
+name: Build and release APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (for example v0.118.0-wallpaper)'
+        required: true
+        default: 'v0.118.0-wallpaper'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build and publish
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK 29.0.14206865
+        run: sdkmanager "ndk;29.0.14206865"
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Locate universal APK
+        id: apk
+        shell: bash
+        run: |
+          apk=$(find app/build/outputs/apk/debug -type f -name '*universal*.apk' | head -n 1)
+          if [ -z "$apk" ]; then
+            apk=$(find app/build/outputs/apk/debug -type f -name '*.apk' | head -n 1)
+          fi
+          if [ -z "$apk" ]; then
+            echo "No APK was produced by the build" >&2
+            exit 1
+          fi
+          echo "path=$apk" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          name: Termux with wallpaper (${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }})
+          files: ${{ steps.apk.outputs.path }}
+          generate_release_notes: true
