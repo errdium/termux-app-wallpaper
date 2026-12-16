@@ -265,10 +265,15 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
                 mTermuxTerminalSessionActivityClient.renameSession(currentSession);
             } else if (unicodeChar == 'c'/* create */) {
                 mTermuxTerminalSessionActivityClient.addNewSession(false, null);
+            } else if (unicodeChar == 't'/* new session (alternative) */) {
+                mTermuxTerminalSessionActivityClient.addNewSession(false, null);
             } else if (unicodeChar == 'u' /* urls */) {
                 showUrlSelection();
             } else if (unicodeChar == 'v') {
                 doPaste();
+            } else if (unicodeChar == 's' /* settings */) {
+                android.content.Intent intent = new android.content.Intent(mActivity, com.termux.app.activities.SettingsActivity.class);
+                mActivity.startActivity(intent);
             } else if (unicodeChar == '+' || e.getUnicodeChar(KeyEvent.META_SHIFT_ON) == '+') {
                 // We also check for the shifted char here since shift may be required to produce '+',
                 // see https://github.com/termux/termux-api/issues/2
@@ -280,6 +285,24 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
                 mTermuxTerminalSessionActivityClient.switchToSession(index);
             }
             return true;
+        } else if (!mActivity.getProperties().areHardwareKeyboardShortcutsDisabled() && e.isCtrlPressed() && !e.isAltPressed()) {
+            // Allow Ctrl + / Ctrl - (and numpad variants) to change terminal font size.
+            if (keyCode == KeyEvent.KEYCODE_EQUALS || keyCode == KeyEvent.KEYCODE_PLUS || keyCode == KeyEvent.KEYCODE_NUMPAD_ADD) {
+                changeFontSize(true);
+                return true;
+            } else if (keyCode == KeyEvent.KEYCODE_MINUS || keyCode == KeyEvent.KEYCODE_NUMPAD_SUBTRACT) {
+                changeFontSize(false);
+                return true;
+            } else if (keyCode == KeyEvent.KEYCODE_T && e.isShiftPressed()) {
+                // Ctrl+Shift+T: new session
+                mTermuxTerminalSessionActivityClient.addNewSession(false, null);
+                return true;
+            } else if (keyCode == KeyEvent.KEYCODE_S && e.isShiftPressed()) {
+                // Ctrl+Shift+S: settings
+                android.content.Intent intent = new android.content.Intent(mActivity, com.termux.app.activities.SettingsActivity.class);
+                mActivity.startActivity(intent);
+                return true;
+            }
         }
 
         return false;

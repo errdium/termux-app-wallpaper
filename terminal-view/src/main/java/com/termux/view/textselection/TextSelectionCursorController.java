@@ -45,12 +45,67 @@ public class TextSelectionCursorController implements CursorController {
     @Override
     public void show(MotionEvent event) {
         setInitialTextSelectionPosition(event);
+        showHandlesAndActionMode();
+    }
+
+    /**
+     * Show selection started from a mouse drag (no word expansion).
+     */
+    public void show(float startX, float startY, float endX, float endY) {
+        setInitialTextSelectionPosition(startX, startY, endX, endY);
+        showHandlesAndActionMode();
+    }
+
+    private void showHandlesAndActionMode() {
         mStartHandle.positionAtCursor(mSelX1, mSelY1, true);
         mEndHandle.positionAtCursor(mSelX2 + 1, mSelY2, true);
 
         setActionModeCallBacks();
         mShowStartTime = System.currentTimeMillis();
         mIsSelectingText = true;
+    }
+
+    /**
+     * Update selection range during mouse drag.
+     */
+    public void updateSelectionDrag(float startX, float startY, float endX, float endY) {
+        int[] start = terminalView.getColumnAndRow(startX, startY, true);
+        int[] end = terminalView.getColumnAndRow(endX, endY, true);
+
+        int x1 = start[0];
+        int y1 = start[1];
+        int x2 = end[0];
+        int y2 = end[1];
+
+        if (y1 > y2 || (y1 == y2 && x1 > x2)) {
+            int tx = x1; x1 = x2; x2 = tx;
+            int ty = y1; y1 = y2; y2 = ty;
+        }
+
+        TerminalBuffer screen = terminalView.mEmulator.getScreen();
+        final int scrollRows = screen.getActiveRows() - terminalView.mEmulator.mRows;
+        y1 = Math.max(-scrollRows, Math.min(y1, terminalView.mEmulator.mRows - 1));
+        y2 = Math.max(-scrollRows, Math.min(y2, terminalView.mEmulator.mRows - 1));
+        x1 = Math.max(0, Math.min(x1, terminalView.mEmulator.mColumns - 1));
+        x2 = Math.max(0, Math.min(x2, terminalView.mEmulator.mColumns - 1));
+
+        mSelX1 = x1;
+        mSelY1 = y1;
+        mSelX2 = x2;
+        mSelY2 = y2;
+
+        // Auto-scroll when dragging beyond visible area.
+        if (!terminalView.mEmulator.isAlternateBufferActive()) {
+            int topRow = terminalView.getTopRow();
+            if (mSelY2 <= topRow) {
+                terminalView.setTopRow(Math.max(-scrollRows, topRow - 1));
+            } else if (mSelY2 >= topRow + terminalView.mEmulator.mRows) {
+                terminalView.setTopRow(Math.min(0, topRow + 1));
+            }
+        }
+
+        mSelX1 = getValidCurX(screen, mSelY1, mSelX1);
+        mSelX2 = getValidCurX(screen, mSelY2, mSelX2);
     }
 
     @Override
@@ -105,6 +160,30 @@ public class TextSelectionCursorController implements CursorController {
                 mSelX2++;
             }
         }
+    }
+
+    /**
+     * Start selection using explicit start/end coordinates (used for mouse drag selection).
+     */
+    public void setInitialTextSelectionPosition(float startX, float startY, float endX, float endY) {
+        int[] start = terminalView.getColumnAndRow(startX, startY, true);
+        int[] end = terminalView.getColumnAndRow(endX, endY, true);
+
+        int x1 = Math.max(0, Math.min(start[0], terminalView.mEmulator.mColumns - 1));
+        int y1 = start[1];
+        int x2 = Math.max(0, Math.min(end[0], terminalView.mEmulator.mColumns - 1));
+        int y2 = end[1];
+
+        // Normalize so (x1,y1) is before (x2,y2)
+        if (y1 > y2 || (y1 == y2 && x1 > x2)) {
+            int tx = x1; x1 = x2; x2 = tx;
+            int ty = y1; y1 = y2; y2 = ty;
+        }
+
+        mSelX1 = x1;
+        mSelY1 = y1;
+        mSelX2 = x2;
+        mSelY2 = y2;
     }
     
     public void setActionModeCallBacks() {

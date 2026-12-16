@@ -82,6 +82,12 @@ public final class TerminalView extends View {
     /** Keep track of the time when a touch event leading to sending mouse scroll events started. */
     private long mMouseStartDownTime = -1;
 
+    /** Mouse text selection (when terminal mouse reporting is disabled). */
+    private boolean mMouseSelecting = false;
+    private float mMouseSelectionStartX = -1, mMouseSelectionStartY = -1;
+    private final float mMouseSelectionSlop = 6f;
+    private final float mMouseSelectionSlopSquared = mMouseSelectionSlop * mMouseSelectionSlop;
+
     final Scroller mScroller;
 
     /** What was left in from scrolling movement. */
@@ -563,8 +569,12 @@ public final class TerminalView extends View {
      * @return Array with the column and row.
      */
     public int[] getColumnAndRow(MotionEvent event, boolean relativeToScroll) {
-        int column = (int) (event.getX() / mRenderer.mFontWidth);
-        int row = (int) ((event.getY() - mRenderer.mFontLineSpacingAndAscent) / mRenderer.mFontLineSpacing);
+        return getColumnAndRow(event.getX(), event.getY(), relativeToScroll);
+    }
+
+    public int[] getColumnAndRow(float x, float y, boolean relativeToScroll) {
+        int column = (int) (x / mRenderer.mFontWidth);
+        int row = (int) ((y - mRenderer.mFontLineSpacingAndAscent) / mRenderer.mFontLineSpacing);
         if (relativeToScroll) {
             row += mTopRow;
         }
@@ -627,6 +637,17 @@ public final class TerminalView extends View {
         final int action = event.getAction();
 
         if (isSelectingText()) {
+            // Allow a mouse left-click to cancel selection; otherwise let the selection controller handle it.
+            if (event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+                if (action == MotionEvent.ACTION_DOWN && event.isButtonPressed(MotionEvent.BUTTON_PRIMARY)) {
+                    stopTextSelectionMode();
+                    return true;
+                }
+                if (action == MotionEvent.ACTION_DOWN && event.isButtonPressed(MotionEvent.BUTTON_SECONDARY)) {
+                    showContextMenu();
+                    return true;
+                }
+            }
             updateFloatingToolbarVisibility(event);
             mGestureRecognizer.onTouchEvent(event);
             return true;
@@ -635,15 +656,18 @@ public final class TerminalView extends View {
                 if (action == MotionEvent.ACTION_DOWN) showContextMenu();
                 return true;
             } else if (event.isButtonPressed(MotionEvent.BUTTON_TERTIARY)) {
-                ClipboardManager clipboardManager = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-                ClipData clipData = clipboardManager.getPrimaryClip();
-                if (clipData != null) {
-                    ClipData.Item clipItem = clipData.getItemAt(0);
-                    if (clipItem != null) {
-                        CharSequence text = clipItem.coerceToText(getContext());
-                        if (!TextUtils.isEmpty(text)) mEmulator.paste(text.toString());
+                if (action == MotionEvent.ACTION_DOWN) {
+                    ClipboardManager clipboardManager = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                    ClipData clipData = clipboardManager.getPrimaryClip();
+                    if (clipData != null) {
+                        ClipData.Item clipItem = clipData.getItemAt(0);
+                        if (clipItem != null) {
+                            CharSequence text = clipItem.coerceToText(getContext());
+                            if (!TextUtils.isEmpty(text)) mEmulator.paste(text.toString());
+                        }
                     }
                 }
+                return true;
             } else if (mEmulator.isMouseTrackingActive()) { // BUTTON_PRIMARY.
                 switch (event.getAction()) {
                     case MotionEvent.ACTION_DOWN:
@@ -654,6 +678,42 @@ public final class TerminalView extends View {
                         sendMouseEventCode(event, TerminalEmulator.MOUSE_LEFT_BUTTON_MOVED, true);
                         break;
                 }
+                return true;
+            } else {
+                // Mouse left-button text selection when terminal mouse reporting is not active.
+                switch (action) {
+                    case MotionEvent.ACTION_DOWN:
+                        if (event.isButtonPressed(MotionEvent.BUTTON_PRIMARY)) {
+                            mMouseSelectionStartX = event.getX();
+                            mMouseSelectionStartY = event.getY();
+                            mMouseSelecting = false;
+                        }
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        if (event.isButtonPressed(MotionEvent.BUTTON_PRIMARY)) {
+                            float dx = event.getX() - mMouseSelectionStartX;
+                            float dy = event.getY() - mMouseSelectionStartY;
+                            if (!mMouseSelecting && (dx * dx + dy * dy) > mMouseSelectionSlopSquared) {
+                                mMouseSelecting = true;
+                                startTextSelectionModeAt(event, mMouseSelectionStartX, mMouseSelectionStartY);
+                            }
+                            if (mMouseSelecting) {
+                                updateMouseTextSelection(event);
+                            }
+                        }
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        if (mMouseSelecting) {
+                            updateMouseTextSelection(event);
+                            mMouseSelecting = false;
+                        } else if (action == MotionEvent.ACTION_UP) {
+                            // Mouse click without drag: preserve URL click behavior.
+                            mClient.onSingleTapUp(event);
+                        }
+                        return true;
+                }
+                return true;
             }
         }
 
@@ -1453,6 +1513,25 @@ public final class TerminalView extends View {
         showTextSelectionCursors(event);
         mClient.copyModeChanged(isSelectingText());
 
+        invalidate();
+    }
+
+    /**
+     * Start selection for a mouse drag (no word expansion).
+     */
+    public void startTextSelectionModeAt(MotionEvent event, float startX, float startY) {
+        if (!requestFocus()) {
+            return;
+        }
+        getTextSelectionCursorController().show(startX, startY, event.getX(), event.getY());
+        mClient.copyModeChanged(isSelectingText());
+        invalidate();
+    }
+
+    public void updateMouseTextSelection(MotionEvent event) {
+        if (!isSelectingText() || mTextSelectionCursorController == null) return;
+        mTextSelectionCursorController.updateSelectionDrag(mMouseSelectionStartX, mMouseSelectionStartY, event.getX(), event.getY());
+        renderTextSelection();
         invalidate();
     }
 
