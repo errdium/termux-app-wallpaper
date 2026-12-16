@@ -32,11 +32,17 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install NDK 29.0.14206865
-        run: sdkmanager "ndk;29.0.14206865"
+        shell: bash
+        run: |
+          sdk_root="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          sdkmanager="$(find "$sdk_root/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          if [ -z "$sdkmanager" ]; then
+            echo "sdkmanager not found in $sdk_root" >&2
+            exit 1
+          fi
+          yes | "$sdkmanager" --licenses > /dev/null || true
+          "$sdkmanager" "ndk;29.0.14206865"
 
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --no-daemon
